@@ -8,7 +8,7 @@ An indoor trainer app that runs in the browser. Pair your smart trainer and hear
 
 One rider, no accounts, no backend: everything stays in your browser.
 
-**Try it:** [croissantride.com](https://croissantride.com) · **No trainer?** Pick any workout and choose demo mode: a simulated trainer, heart rate and rider.
+**Try it:** [chocolatine-ride.vercel.app](https://chocolatine-ride.vercel.app) · **No trainer?** Pick any workout and choose demo mode: a simulated trainer, heart rate and rider.
 
 ## Features
 
@@ -59,22 +59,24 @@ Then open `http://localhost:5173/?sim=1`. The simulator fakes a trainer, heart r
 
 ## Host your own
 
-It's a static site: run `npm run build` and serve `dist/` from any static host (Netlify, Vercel, GitHub Pages, nginx). Web Bluetooth needs HTTPS (or `localhost`). There is nothing else to set up: no server, no database, no keys. Optional settings (your address, legal pages, analytics) are in [.env.example](.env.example).
+It's a static site: run `npm run build` and serve `dist/` from any static host (Netlify, Vercel, GitHub Pages, nginx). Web Bluetooth needs HTTPS (or `localhost`). The security headers are in `public/_headers` (Netlify, Cloudflare Pages) and, with the same values, in `vercel.json` (Vercel); keep the two identical. There is nothing else to set up: no server, no database, no keys. Optional settings (your address, legal pages, analytics) are in [.env.example](.env.example).
 
 ## Remembering devices
 After you pair a trainer or sensor once, Croissant Ride reconnects to it when you reopen the page (it waits up to 10 s for the device to show up, then the chip goes back to "Tap to pair"). Tapping a chip always opens the picker. "Forget devices" clears what was remembered, including Chrome's permission for this site. This needs Chrome's `getDevices()`; if your desktop Chrome doesn't have it yet, enable `chrome://flags/#enable-web-bluetooth-new-permissions-backend` and restart Chrome.
 
 ## Intervals.icu sync
 
-Optional. On the start screen, click **Connect Intervals.icu** and paste your API key (Intervals.icu → Settings → Developer Settings). The key stays in your browser's local storage and is sent only to intervals.icu. With a key:
+Optional. On the start screen, click **Connect Intervals.icu** and type your API key (Intervals.icu → Settings → Developer Settings) in the masked field. The key stays in your browser's local storage and is sent only to intervals.icu. Once connected, the button shows a green dot; click it to change the key or **Disconnect**. With a key:
 
-- Your calendar shows above the built-in sessions: **Today**, **To catch up** (planned in the last 14 days, not ridden), **Upcoming** (next 14 days) and **Done** (to ride again). Click one to ride it like an imported .zwo session. A **Plan** / **List** switch picks the view: Plan (the default) shows a frieze of the 28 days, past sessions on the left, the next ones on the right and the selected session in the middle (profile, time per zone, the coach's description, a start button); List is the four groups of cards.
-- FTP is read from Intervals.icu when the app opens, and a new FTP from a ramp test is saved there too.
+- Your calendar shows above the built-in sessions, with a **Plan** / **List** switch (your last pick is remembered; Plan is the default):
+  - **Plan:** a frieze of the 28 days (14 either side, a dot per session, a **Today** marker). Below it, three columns: past sessions on the left, the selected session in the middle (step profile, time in each power zone, the coach's description and a button: **Start session** for today's, **Ride again** for a done one, **Do ahead** for an upcoming one, **Catch up** for a missed one) and the upcoming ones on the right. Click a dot or a card to select it.
+  - **List:** four groups of cards, **Today**, **To catch up** (planned in the last 14 days, not ridden), **Upcoming** (next 14 days) and **Done** (to ride again). Click one to ride it like an imported .zwo session.
+- FTP and weight are read from Intervals.icu when the app opens, and a new FTP from a ramp test is saved there too. A planned session named "Ramp FTP test" runs the built-in ramp test.
 - When a ride ends, the .FIT is uploaded automatically (linked to the planned workout it came from) and the summary shows whether it was sent. The "Post to" buttons still work.
 
 ## Privacy
 
-No accounts, no cookies. Settings (FTP, weight) and the ride in progress live in your browser's local storage. Rides leave your computer only when you post the .FIT file yourself, or, if you connect Intervals.icu, when a ride ends and is sent there. The app has no analytics unless its host turns them on: the hosted copy at croissantride.com counts visits with self-hosted, cookieless Umami (see its privacy page).
+No accounts, no cookies. Settings (FTP, weight) and the ride in progress live in your browser's local storage. Rides leave your computer only when you post the .FIT file yourself, or, if you connect Intervals.icu, when a ride ends and is sent there. The app has no analytics unless its host turns them on: the original site, croissantride.com, counts visits with self-hosted, cookieless Umami (see its privacy page).
 
 ## Support
 
