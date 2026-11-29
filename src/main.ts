@@ -174,9 +174,12 @@ async function syncIcu() {
     if (!icuBox.children.length) icuBox.textContent = 'No planned workouts in the next or last 14 days.';
   } catch (e) { icuBox.textContent = (e as Error).message; }
 }
-// a click loads the planned workout as a .zwo and rides it like an imported session; "Done" ones are redone, unpaired
+// a click loads the planned workout as a .zwo and rides it like an imported session; "Done" ones are redone, unpaired.
+// A planned workout named like the built-in ramp test rides that test, so it ends on failure and proposes the FTP.
 async function startPlanned(x: icu.PlannedWorkout) {
   let w: Workout;
+  const ramp = workouts.find((r) => r.test === 'ramp');
+  if (ramp && x.name.toLowerCase().startsWith(ramp.name.toLowerCase())) return startRide(ramp, x.done ? undefined : x.id);
   try { w = { ...parseZwo(await icu.zwo(x.id), x.name), name: x.name }; } catch (e) { alert((e as Error).message); return; }
   startRide(w, x.done ? undefined : x.id);
 }
