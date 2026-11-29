@@ -1,3 +1,5 @@
+> **Chocolatine Ride** is a personal copy of [Croissant Ride](https://github.com/Arthurpfz/croissant-ride) (Apache-2.0) with Intervals.icu sync and remembered devices; renamed for public hosting, as Croissant Ride's README asks. Everything below is the original README.
+
 # Croissant Ride
 
 ![15 seconds of a VO₂max interval: the Night Draft world, then a switch to Cosmic Circuit mid-ride](docs/demo.gif)

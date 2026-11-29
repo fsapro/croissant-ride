@@ -1,9 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72">
   <rect width="72" height="72" rx="18" fill="#2b2c30"/>
-  <!-- front: deep-section rim, open centre -->
-  <circle cx="22" cy="36" r="10" fill="none" stroke="#ecebe6" stroke-width="4.5"/>
-  <circle cx="22" cy="36" r="3.5" fill="#e8783a"/>
-  <!-- rear: disc -->
-  <circle cx="50" cy="36" r="12.25" fill="#ecebe6"/>
-  <circle cx="50" cy="36" r="3" fill="#e8783a"/>
+  <!-- a pain au chocolat: rolled pastry with two chocolate sticks showing at each end -->
+  <rect x="14" y="24" width="44" height="24" rx="9" fill="#ecebe6"/>
+  <path d="M24 26v20M36 26v20M48 26v20" stroke="#2b2c30" stroke-width="2" stroke-linecap="round" opacity=".35"/>
+  <rect x="10" y="29" width="8" height="4.5" rx="2" fill="#e8783a"/>
+  <rect x="10" y="38.5" width="8" height="4.5" rx="2" fill="#e8783a"/>
+  <rect x="54" y="29" width="8" height="4.5" rx="2" fill="#e8783a"/>
+  <rect x="54" y="38.5" width="8" height="4.5" rx="2" fill="#e8783a"/>
 </svg>
