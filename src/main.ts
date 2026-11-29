@@ -168,6 +168,14 @@ async function syncIcu() {
         const b = card(x.name, x.done ? `${x.date} · ride it again` : x.date, () => startPlanned(x), x.secs ? hud.fmt(x.secs) : '');
         b.classList.add('free');
         if (hot) b.classList.add('hot');
+        // the same zone-coloured step profile as the built-in sessions, once the .zwo is in
+        plannedWorkout(x).then((w) => {
+          const cv = document.createElement('canvas');
+          cv.width = 500; cv.height = 120;
+          hud.drawProfile(cv, w);
+          b.classList.remove('free');
+          b.append(cv);
+        }, () => {});
         return b;
       }));
       icuBox.append(Object.assign(document.createElement('small'), { className: 'label', textContent: title }), row);
@@ -177,11 +185,16 @@ async function syncIcu() {
 }
 // a click loads the planned workout as a .zwo and rides it like an imported session; "Done" ones are redone, unpaired.
 // A planned workout named like the built-in ramp test rides that test, so it ends on failure and proposes the FTP.
+const planned = new Map<number, Promise<Workout>>(); // event id → its workout, fetched once for the card and the ride
+function plannedWorkout(x: icu.PlannedWorkout): Promise<Workout> {
+  const ramp = workouts.find((r) => r.test === 'ramp');
+  if (ramp && x.name.toLowerCase().startsWith(ramp.name.toLowerCase())) return Promise.resolve(ramp);
+  if (!planned.has(x.id)) planned.set(x.id, icu.zwo(x.id).then((z) => ({ ...parseZwo(z, x.name), name: x.name })));
+  return planned.get(x.id)!;
+}
 async function startPlanned(x: icu.PlannedWorkout) {
   let w: Workout;
-  const ramp = workouts.find((r) => r.test === 'ramp');
-  if (ramp && x.name.toLowerCase().startsWith(ramp.name.toLowerCase())) return startRide(ramp, x.done ? undefined : x.id);
-  try { w = { ...parseZwo(await icu.zwo(x.id), x.name), name: x.name }; } catch (e) { alert((e as Error).message); return; }
+  try { w = await plannedWorkout(x); } catch (e) { planned.delete(x.id); alert((e as Error).message); return; }
   startRide(w, x.done ? undefined : x.id);
 }
 icuLabel();
