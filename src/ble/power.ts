@@ -3,7 +3,7 @@
 import { connectSensor, subscribe, type Sensor } from './ble';
 import { reading } from '../state';
 
-export const powerMeter: Sensor = { name: '', status: 'idle' };
+export const powerMeter: Sensor = { role: 'pm', name: '', status: 'idle' };
 
 // only a new crank revolution counts as a reading, so cadence drops to 0 after 3 s without one
 export function crankCadence(out: (rpm: number) => void) {

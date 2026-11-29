@@ -4,7 +4,7 @@
 import { connectSensor, subscribe, uuid, DEBUG, hex, ZWIFT_SERVICES, type Sensor } from './ble';
 import { press, type ActionId } from '../actions';
 
-export const click: Sensor = { name: '', status: 'idle' };
+export const click: Sensor = { role: 'click', name: '', status: 'idle' };
 export let lastPress = ''; // shown on the start-screen chip, to check the pairing
 
 const ZWIFT_ID = 0x094a; // Bluetooth company ID in the controllers' advertising

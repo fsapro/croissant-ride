@@ -20,6 +20,7 @@ export const uuid = (u: BluetoothServiceUUID | BluetoothCharacteristicUUID): str
 export type Status = 'idle' | 'connecting' | 'connected' | 'lost';
 
 export interface Sensor {
+  role: string; // key the chosen device is remembered under (localStorage `ble-devices`)
   name: string;
   status: Status;
   onStatus?: (s: Status) => void;
@@ -46,6 +47,7 @@ export async function connectSensor(
     await setup(server);
     set('connected');
     ever = true;
+    remember(sensor.role, dev.id);
   };
   dev.addEventListener('gattserverdisconnected', async () => {
     if (!ever) return;
@@ -62,9 +64,64 @@ export async function connectSensor(
   return dev;
 }
 
-// Devices this origin was granted before (Chrome), so a reload doesn't need the picker again.
-export async function rememberedDevices(): Promise<BluetoothDevice[]> {
-  try { return (await navigator.bluetooth.getDevices?.()) ?? []; } catch { return []; }
+// Role → id of the device the rider chose for it, so a reload can tell which sensor is which (no guessing by service).
+const STORE = 'ble-devices';
+const remembered = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(STORE) ?? '{}'); } catch { return {}; } };
+const remember = (role: string, id: string) => {
+  try { localStorage.setItem(STORE, JSON.stringify({ ...remembered(), [role]: id })); } catch {}
+};
+
+// Reconnect the devices granted on a previous visit (Chrome's getDevices; desktop Chrome may need
+// chrome://flags/#enable-web-bluetooth-new-permissions-backend). Each one waits until it is advertising (10 s at
+// most), then goes through the usual connect path; otherwise the chip falls back to "Tap to pair".
+// Does nothing without getDevices.
+const WAIT_MS = 10_000;
+const waiting = new Map<Sensor, AbortController>();
+const idle = (s: Sensor) => { s.status = 'idle'; s.onStatus?.('idle'); };
+
+export async function reconnectRemembered(roles: { sensor: Sensor; connect: (d: BluetoothDevice) => Promise<unknown> }[]) {
+  if (!navigator.bluetooth?.getDevices) return;
+  let devs: BluetoothDevice[];
+  try { devs = await navigator.bluetooth.getDevices(); } catch { return; }
+  const ids = remembered();
+  for (const { sensor, connect } of roles) {
+    const dev = devs.find((d) => d.id === ids[sensor.role]);
+    if (!dev) continue;
+    const stop = new AbortController();
+    waiting.set(sensor, stop);
+    (async () => {
+      sensor.name = dev.name ?? 'device';
+      sensor.status = 'connecting'; sensor.onStatus?.('connecting');
+      if (dev.watchAdvertisements) {
+        const seen = await new Promise<boolean>((done) => {
+          const timer = setTimeout(() => { stop.abort(); done(false); }, WAIT_MS);
+          stop.signal.addEventListener('abort', () => { clearTimeout(timer); done(false); });
+          dev.addEventListener('advertisementreceived', () => { clearTimeout(timer); done(true); }, { once: true });
+          dev.watchAdvertisements({ signal: stop.signal }).catch(() => done(false));
+        });
+        stop.abort(); // stop watching either way
+        if (!seen) throw new Error('not seen');
+      }
+      if ((sensor.status as Status) === 'connected') return; // the rider paired it by hand meanwhile
+      await connect(dev);
+    })().catch(() => { if (sensor.status !== 'connected') idle(sensor); }).finally(() => waiting.delete(sensor));
+  }
+}
+
+// a tap on a chip wins over the automatic reconnect of that sensor
+export function cancelReconnect(sensor: Sensor) {
+  const stop = waiting.get(sensor);
+  if (!stop) return;
+  waiting.delete(sensor);
+  stop.abort();
+  if (sensor.status !== 'connected') idle(sensor);
+}
+
+// "Forget devices": drop the remembered roles and Chrome's grants for this site, then start clean
+export async function forgetDevices() {
+  try { localStorage.removeItem(STORE); } catch {}
+  try { for (const d of (await navigator.bluetooth?.getDevices?.()) ?? []) await d.forget?.(); } catch {}
+  location.reload();
 }
 
 export async function subscribe(
