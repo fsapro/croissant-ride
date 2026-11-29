@@ -72,8 +72,13 @@ const remember = (role: string, id: string) => {
 };
 
 // Reconnect the devices granted on a previous visit (Chrome's getDevices; desktop Chrome may need
-// chrome://flags/#enable-web-bluetooth-new-permissions-backend). Each one waits until it is advertising, then goes
-// through the usual connect path. Does nothing without getDevices.
+// chrome://flags/#enable-web-bluetooth-new-permissions-backend). Each one waits until it is advertising (10 s at
+// most), then goes through the usual connect path; otherwise the chip falls back to "Tap to pair".
+// Does nothing without getDevices.
+const WAIT_MS = 10_000;
+const waiting = new Map<Sensor, AbortController>();
+const idle = (s: Sensor) => { s.status = 'idle'; s.onStatus?.('idle'); };
+
 export async function reconnectRemembered(roles: { sensor: Sensor; connect: (d: BluetoothDevice) => Promise<unknown> }[]) {
   if (!navigator.bluetooth?.getDevices) return;
   let devs: BluetoothDevice[];
@@ -82,20 +87,41 @@ export async function reconnectRemembered(roles: { sensor: Sensor; connect: (d: 
   for (const { sensor, connect } of roles) {
     const dev = devs.find((d) => d.id === ids[sensor.role]);
     if (!dev) continue;
+    const stop = new AbortController();
+    waiting.set(sensor, stop);
     (async () => {
       sensor.name = dev.name ?? 'device';
+      sensor.status = 'connecting'; sensor.onStatus?.('connecting');
       if (dev.watchAdvertisements) {
-        sensor.status = 'connecting'; sensor.onStatus?.('connecting');
-        await new Promise<void>((done) => {
-          const stop = new AbortController();
-          dev.addEventListener('advertisementreceived', () => { stop.abort(); done(); }, { once: true });
-          dev.watchAdvertisements({ signal: stop.signal }).catch(done);
+        const seen = await new Promise<boolean>((done) => {
+          const timer = setTimeout(() => { stop.abort(); done(false); }, WAIT_MS);
+          stop.signal.addEventListener('abort', () => { clearTimeout(timer); done(false); });
+          dev.addEventListener('advertisementreceived', () => { clearTimeout(timer); done(true); }, { once: true });
+          dev.watchAdvertisements({ signal: stop.signal }).catch(() => done(false));
         });
+        stop.abort(); // stop watching either way
+        if (!seen) throw new Error('not seen');
       }
-      if (sensor.status === 'connected') return; // the rider paired it by hand meanwhile
+      if ((sensor.status as Status) === 'connected') return; // the rider paired it by hand meanwhile
       await connect(dev);
-    })().catch(() => { if (sensor.status !== 'connected') { sensor.status = 'idle'; sensor.onStatus?.('idle'); } });
+    })().catch(() => { if (sensor.status !== 'connected') idle(sensor); }).finally(() => waiting.delete(sensor));
   }
+}
+
+// a tap on a chip wins over the automatic reconnect of that sensor
+export function cancelReconnect(sensor: Sensor) {
+  const stop = waiting.get(sensor);
+  if (!stop) return;
+  waiting.delete(sensor);
+  stop.abort();
+  if (sensor.status !== 'connected') idle(sensor);
+}
+
+// "Forget devices": drop the remembered roles and Chrome's grants for this site, then start clean
+export async function forgetDevices() {
+  try { localStorage.removeItem(STORE); } catch {}
+  try { for (const d of (await navigator.bluetooth?.getDevices?.()) ?? []) await d.forget?.(); } catch {}
+  location.reload();
 }
 
 export async function subscribe(

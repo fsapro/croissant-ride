@@ -345,3 +345,5 @@ body.mini { height: 100vh; display: grid; grid-template-columns: auto minmax(0, 
 #icu[hidden], #sum-icu[hidden] { display: none; }
 .wo.hot { border-color: var(--accent); }
 #sum-icu { margin: 0; color: var(--muted); font-size: var(--fs-body); }
+
+.forget { margin: 4px 0 0; text-align: right; font-size: 0.85em; opacity: 0.8; }

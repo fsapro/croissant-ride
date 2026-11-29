@@ -7,7 +7,7 @@ import { createWorld } from './world/scene';
 import { connectTrainer, trainer, setErg, setGrade, OBSERVE, useSimulator } from './trainer/trainer';
 import { connectHr, hrStrap } from './ble/hr';
 import { connectPowerMeter, powerMeter, measuresPower } from './ble/power';
-import { reconnectRemembered, type Sensor } from './ble/ble';
+import { reconnectRemembered, cancelReconnect, forgetDevices, type Sensor } from './ble/ble';
 import { click, connectClick, lastPress } from './ble/click';
 import * as units from './units';
 import * as hud from './hud';
@@ -62,7 +62,7 @@ function sensorButton(id: string, sensor: Sensor, connect: (d?: BluetoothDevice)
     label.textContent = s === 'connected' ? sensor.name : s === 'connecting' ? 'connecting…' : s === 'lost' ? 'reconnecting…' : 'Tap to pair';
     renderDots();
   };
-  btn.onclick = () => connect().catch((e) => { if (e?.name !== 'NotFoundError') alert(e?.message ?? String(e)); }); // Bluefy rejects with plain strings
+  btn.onclick = () => { cancelReconnect(sensor); return connect().catch((e) => { if (e?.name !== 'NotFoundError') alert(e?.message ?? String(e)); }); }; // Bluefy rejects with plain strings
 }
 if (!SIM && !navigator.bluetooth) {
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -93,6 +93,9 @@ sensorButton('c-trainer', trainer, connectTrainer);
 sensorButton('c-hr', hrStrap, connectHr);
 sensorButton('c-pm', powerMeter, connectPowerMeter);
 sensorButton('c-click', click, connectClick);
+
+$('s-forget').onclick = () => { if (confirm('Forget the remembered trainer and sensors? You will pair them again.')) forgetDevices(); };
+$('s-forget').hidden = SIM;
 
 // reconnect the devices chosen on a previous visit (no picker needed); the chips show the same states as a click
 if (!SIM) reconnectRemembered([

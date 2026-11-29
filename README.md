@@ -60,7 +60,7 @@ Then open `http://localhost:5173/?sim=1`. The simulator fakes a trainer, heart r
 It's a static site: run `npm run build` and serve `dist/` from any static host (Netlify, Vercel, GitHub Pages, nginx). Web Bluetooth needs HTTPS (or `localhost`). There is nothing else to set up: no server, no database, no keys. Optional settings (your address, legal pages, analytics) are in [.env.example](.env.example).
 
 ## Remembering devices
-After you pair a trainer or sensor once, Croissant Ride reconnects to it when you reopen the page (it waits until the device is switched on and in range). This needs Chrome's `getDevices()`; if your desktop Chrome doesn't have it yet, enable `chrome://flags/#enable-web-bluetooth-new-permissions-backend` and restart Chrome.
+After you pair a trainer or sensor once, Croissant Ride reconnects to it when you reopen the page (it waits up to 10 s for the device to show up, then the chip goes back to "Tap to pair"). Tapping a chip always opens the picker. "Forget devices" clears what was remembered, including Chrome's permission for this site. This needs Chrome's `getDevices()`; if your desktop Chrome doesn't have it yet, enable `chrome://flags/#enable-web-bluetooth-new-permissions-backend` and restart Chrome.
 
 ## Intervals.icu sync
 
