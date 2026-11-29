@@ -306,7 +306,7 @@ async function startRide(w: Workout, eventId?: number) {
   const r = routeById(w.route), s = skinFor(r);
   if (route?.data !== r || world.skin !== s) await world.show(r, s);
   pairedEvent = eventId;
-  rec.start(`Croissant Ride — ${w.name}${DEMO ? DEMO_TAG : ''}`);
+  rec.start(`Chocolatine Ride — ${w.name}${DEMO ? DEMO_TAG : ''}`);
   ride.start(w);
   $('start').hidden = true;
   $('hud').hidden = false;
@@ -533,7 +533,7 @@ function finish() {
   $('hud').hidden = true;
   $('start').hidden = true; // still up when finishing a recovered ride
   $('summary').hidden = false;
-  $('sum-title').textContent = r.name.replace('Croissant Ride — ', '');
+  $('sum-title').textContent = r.name.replace(/^(Chocolatine|Croissant) Ride — /, '');
   const cells: [string, string, string][] = [
     [`${Math.floor(st.secs / 3600)}:${String(Math.floor((st.secs % 3600) / 60)).padStart(2, '0')}`, 'h', 'time'], [units.dist(st.distance), units.unit('dist'), 'distance'], [units.height(st.ascent), units.unit('height'), 'climbed'],
     [String(Math.round(st.avgPower)), 'W', 'avg power'], [String(Math.round(st.np)), 'W', 'normalized'], [st.tss.toFixed(0), '', 'TSS'],
@@ -561,7 +561,7 @@ function finish() {
   const download = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([fit as BlobPart], { type: 'application/octet-stream' }));
-    a.download = `${new Date(r.samples[0].t).toISOString().slice(0, 16).replace(/[:T]/g, '-')}-croissant-ride.fit`;
+    a.download = `${new Date(r.samples[0].t).toISOString().slice(0, 16).replace(/[:T]/g, '-')}-chocolatine-ride.fit`;
     a.click();
     rec.clearSaved();
     downloaded = true;
@@ -578,7 +578,7 @@ function finish() {
   }
   const caption = [
     [$('sum-title').textContent, hud.fmt(st.secs), `${Math.round(st.avgPower)} W avg`, `${Math.round(st.np)} W NP`, `TSS ${st.tss.toFixed(0)}`, st.avgHr ? `${Math.round(st.avgHr)} bpm avg` : ''].filter(Boolean).join(' · '),
-    `Ridden on Croissant Ride, a free trainer app in the browser → ${location.host}`,
+    `Ridden on Chocolatine Ride (based on Croissant Ride), a free trainer app in the browser → ${location.host}`,
   ].join('\n');
   // no APIs: download the file and open the service's own upload page
   $('post').append(...services.map((s) => {

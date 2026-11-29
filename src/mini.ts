@@ -18,7 +18,7 @@ export async function open(onClosed: (byUser: boolean) => void) {
   if (win || !api) return;
   const w = await api.requestWindow({ width: 340, height: 150 }); // needs a click: Chrome only opens it on user activation
   for (const s of document.querySelectorAll('link[rel="stylesheet"], style')) w.document.head.append(s.cloneNode(true));
-  w.document.title = 'Croissant Ride';
+  w.document.title = 'Chocolatine Ride';
   w.document.body.className = 'mini';
   w.document.body.innerHTML = `
     <div class="mini-watts"><div><b id="m-power">0</b><small>W</small></div><span id="m-target"></span></div>
