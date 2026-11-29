@@ -143,8 +143,15 @@ ftpIn.onchange = wIn.onchange = () => {
 wkg();
 
 // --- Intervals.icu: API key, FTP, planned workouts -------------------------------------------
-const icuBtn = $('s-icu'), icuBox = $('icu');
-const icuLabel = () => { icuBtn.textContent = icu.getKey() ? 'Intervals.icu ✓' : 'Connect Intervals.icu'; };
+const icuBox = $('icu');
+// one button for the key: "Connect Intervals.icu", or "Intervals.icu" with a small green dot once connected; it sits in #icu, left of the view selector
+const icuBtn = Object.assign(document.createElement('button'), { id: 's-icu', type: 'button' });
+const icuLabel = () => {
+  if (icu.getKey()) icuBtn.replaceChildren(Object.assign(document.createElement('i'), { className: 'dot' }), 'Intervals.icu');
+  else icuBtn.textContent = 'Connect Intervals.icu';
+  icuBtn.title = icu.getKey() ? 'Change or remove the Intervals.icu key' : '';
+};
+const icuMsg = (text = '') => icuBox.replaceChildren(icuBtn, ...(text ? [Object.assign(document.createElement('p'), { textContent: text })] : []));
 icuBtn.onclick = () => {
   const k = prompt('Intervals.icu API key (intervals.icu → Settings → Developer Settings). Leave empty to disconnect.', icu.getKey());
   if (k === null) return;
@@ -165,9 +172,8 @@ const ZONE_NAMES = ['Recovery', 'Endurance', 'Tempo', 'Threshold', 'VO₂max', '
 const STATE_WORD: Record<PlanState, string> = { done: 'Done', missed: 'Missed', today: 'Today', todo: 'Planned' };
 
 async function syncIcu() {
-  icuBox.hidden = !icu.getKey();
-  if (icuBox.hidden) return;
-  icuBox.textContent = 'Loading your Intervals.icu calendar…';
+  if (!icu.getKey()) return icuMsg();
+  icuMsg('Loading your Intervals.icu calendar…');
   try {
     const [p, cal] = await Promise.all([icu.profile(), icu.calendar()]);
     if (p.ftp) { settings.ftp = Math.round(p.ftp); ftpIn.value = String(settings.ftp); }
@@ -175,7 +181,7 @@ async function syncIcu() {
     if (p.ftp || p.weight) { settings.save(); wkg(); }
     icuCal = cal;
     renderIcu();
-  } catch (e) { icuBox.textContent = (e as Error).message; }
+  } catch (e) { icuMsg((e as Error).message); }
 }
 function renderIcu() {
   const cal = icuCal!;
@@ -183,7 +189,7 @@ function renderIcu() {
     ...cal.done.map((x): PlanItem => ({ ...x, state: 'done' })), ...cal.late.map((x): PlanItem => ({ ...x, state: 'missed' })),
     ...cal.today.map((x): PlanItem => ({ ...x, state: 'today' })), ...cal.upcoming.map((x): PlanItem => ({ ...x, state: 'todo' })),
   ].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
-  if (!items.length) { icuBox.textContent = 'No planned workouts in the next or last 14 days.'; return; }
+  if (!items.length) { icuMsg('No planned workouts in the next or last 14 days.'); return; }
   // default: today's session still to do, else the next one, else the latest one behind us
   if (!items.some((x) => x.id === icuSel)) icuSel = (items.find((x) => x.state === 'today') ?? items.find((x) => x.state === 'todo') ?? items[items.length - 1]).id;
   const head = el('div', 'icu-head'), tabs = el('div', 'tabs');
@@ -195,11 +201,7 @@ function renderIcu() {
     b.onclick = () => { icuView = v; try { localStorage.setItem('icu-view', v); } catch {} renderIcu(); };
     tabs.append(b);
   }
-  // connected chip, right of the view selector: the green dot like the device chips; a click re-opens the key prompt
-  const chip = Object.assign(el('button', 'icu-chip'), { type: 'button', title: 'Change or remove the Intervals.icu key' });
-  chip.append(Object.assign(document.createElement('i'), { className: 'dot' }), 'Intervals.icu connected');
-  chip.onclick = () => icuBtn.click();
-  head.append(tabs, chip);
+  head.append(icuBtn, tabs);
   if (icuView === 'plan') head.append(document.querySelector('.legend')!.cloneNode(true));
   icuBox.replaceChildren(head, ...(icuView === 'plan' ? [planView(items)] : listView(cal)));
 }

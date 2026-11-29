@@ -346,8 +346,6 @@ body.mini { height: 100vh; display: grid; grid-template-columns: auto minmax(0, 
 .wo.hot { border-color: var(--accent); }
 .icu-head { display: flex; justify-content: flex-start; align-items: center; gap: var(--space-4) var(--space-8); flex-wrap: wrap; }
 
-.icu-chip { min-height: 0; padding: var(--space-3) var(--space-7); gap: var(--space-4); background: transparent; border: var(--border) solid var(--line); border-radius: var(--radius-pill); color: var(--ok); font-family: var(--font-mono); font-size: var(--fs-label); font-weight: var(--fw-regular); }
-.icu-chip:hover { background: var(--surface-tile); }
 .icu-head .legend { margin-left: auto; }
 
 /* Plan view: a frieze of the 28 days (a dot per session), then past | selected | upcoming. Dots: done = filled, missed = dashed, planned = hollow. */
