@@ -12,7 +12,7 @@ export const setKey = (k: string) => { try { k ? localStorage.setItem(KEY, k) : 
 async function call(path: string, init: RequestInit = {}) {
   let r: Response;
   try {
-    r = await fetch(BASE + path, { ...init, headers: { Authorization: `Basic ${btoa(`API_KEY:${getKey()}`)}` } });
+    r = await fetch(BASE + path, { ...init, headers: { ...init.headers, Authorization: `Basic ${btoa(`API_KEY:${getKey()}`)}` } });
   } catch { throw new Error('Can’t reach Intervals.icu'); }
   if (r.status === 401 || r.status === 403) throw new Error('Intervals.icu didn’t accept the API key');
   if (!r.ok) throw new Error(`Intervals.icu error ${r.status}`);
