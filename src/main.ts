@@ -152,12 +152,34 @@ const icuLabel = () => {
   icuBtn.title = icu.getKey() ? 'Change or remove the Intervals.icu key' : '';
 };
 const icuMsg = (text = '') => icuBox.replaceChildren(icuBtn, ...(text ? [Object.assign(document.createElement('p'), { textContent: text })] : []));
+// the key is typed in a masked field (a prompt() would show it); empty + Save keeps the current key
 icuBtn.onclick = () => {
-  const k = prompt('Intervals.icu API key (intervals.icu → Settings → Developer Settings). Leave empty to disconnect.', icu.getKey());
-  if (k === null) return;
-  icu.setKey(k.trim());
-  icuLabel();
-  syncIcu();
+  const dlg = el('dialog', 'key-dlg'), form = el('form'), connected = !!icu.getKey();
+  const input = Object.assign(el('input'), { type: 'password', autocomplete: 'off', placeholder: connected ? 'New key (leave empty to keep the current one)' : 'Paste your API key' });
+  const row = el('div', 'key-row'), save = Object.assign(el('button', 'primary', 'Save'), { type: 'submit' });
+  const cancel = Object.assign(el('button', '', 'Cancel'), { type: 'button' });
+  cancel.onclick = () => dlg.close();
+  row.append(save, cancel);
+  if (connected) {
+    const off = Object.assign(el('button', 'danger', 'Disconnect'), { type: 'button' });
+    off.onclick = () => { icu.setKey(''); dlg.close(); icuLabel(); syncIcu(); };
+    row.append(off);
+  }
+  form.append(el('p', '', 'Intervals.icu API key (intervals.icu → Settings → Developer Settings). It stays in this browser and is only sent to intervals.icu.'), input, row);
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const k = input.value.trim();
+    dlg.close();
+    if (!k) return;
+    icu.setKey(k);
+    icuLabel();
+    syncIcu();
+  };
+  dlg.append(form);
+  dlg.onclose = () => dlg.remove();
+  document.body.append(dlg);
+  dlg.showModal();
+  input.focus();
 };
 // The Intervals.icu block: a Plan view (frieze + past / selected / upcoming) and the List view (four groups of cards).
 type PlanState = 'done' | 'missed' | 'today' | 'todo';

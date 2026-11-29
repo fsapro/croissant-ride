@@ -407,3 +407,9 @@ body.mini { height: 100vh; display: grid; grid-template-columns: auto minmax(0, 
 #sum-icu { margin: 0; color: var(--muted); font-size: var(--fs-body); }
 
 .forget { margin: 4px 0 0; text-align: right; font-size: 0.85em; opacity: 0.8; }
+
+.key-dlg { width: min(440px, calc(100vw - 32px)); padding: var(--space-12); background: var(--surface-tile); color: var(--text); border: var(--border) solid var(--line-strong); border-radius: var(--radius-card); }
+.key-dlg::backdrop { background: rgb(0 0 0 / .6); }
+.key-dlg p { margin: 0 0 var(--space-8); color: var(--soft); font-size: var(--fs-body); line-height: 1.5; }
+.key-dlg input { width: 100%; box-sizing: border-box; margin-bottom: var(--space-8); }
+.key-row { display: flex; gap: var(--space-5); flex-wrap: wrap; }
