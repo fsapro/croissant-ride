@@ -29,7 +29,7 @@ const drivers: TrainerDriver[] = [ftms]; // first match wins
 // ?observe=1 — read-only: never take control (lets another app keep driving the trainer)
 export const OBSERVE = new URLSearchParams(location.search).has('observe');
 
-export const trainer: Sensor = { name: '', status: 'idle' };
+export const trainer: Sensor = { role: 'trainer', name: '', status: 'idle' };
 let active: TrainerControl | null = null;
 let lastErg = -1;
 let lastGrade = NaN;

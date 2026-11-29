@@ -1,7 +1,7 @@
 import { connectSensor, subscribe, type Sensor } from './ble';
 import { beats, reading } from '../state';
 
-export const hrStrap: Sensor = { name: '', status: 'idle' };
+export const hrStrap: Sensor = { role: 'hr', name: '', status: 'idle' };
 
 // Straps send the odd junk value (57 bpm mid-interval, often right after contact returns). A jump of more than
 // 25 bpm from the last good reading only counts once the next reading confirms it; a real change survives that.

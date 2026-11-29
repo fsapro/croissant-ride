@@ -20,6 +20,7 @@ export const uuid = (u: BluetoothServiceUUID | BluetoothCharacteristicUUID): str
 export type Status = 'idle' | 'connecting' | 'connected' | 'lost';
 
 export interface Sensor {
+  role: string; // key the chosen device is remembered under (localStorage `ble-devices`)
   name: string;
   status: Status;
   onStatus?: (s: Status) => void;
@@ -46,6 +47,7 @@ export async function connectSensor(
     await setup(server);
     set('connected');
     ever = true;
+    remember(sensor.role, dev.id);
   };
   dev.addEventListener('gattserverdisconnected', async () => {
     if (!ever) return;
@@ -62,9 +64,38 @@ export async function connectSensor(
   return dev;
 }
 
-// Devices this origin was granted before (Chrome), so a reload doesn't need the picker again.
-export async function rememberedDevices(): Promise<BluetoothDevice[]> {
-  try { return (await navigator.bluetooth.getDevices?.()) ?? []; } catch { return []; }
+// Role → id of the device the rider chose for it, so a reload can tell which sensor is which (no guessing by service).
+const STORE = 'ble-devices';
+const remembered = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(STORE) ?? '{}'); } catch { return {}; } };
+const remember = (role: string, id: string) => {
+  try { localStorage.setItem(STORE, JSON.stringify({ ...remembered(), [role]: id })); } catch {}
+};
+
+// Reconnect the devices granted on a previous visit (Chrome's getDevices; desktop Chrome may need
+// chrome://flags/#enable-web-bluetooth-new-permissions-backend). Each one waits until it is advertising, then goes
+// through the usual connect path. Does nothing without getDevices.
+export async function reconnectRemembered(roles: { sensor: Sensor; connect: (d: BluetoothDevice) => Promise<unknown> }[]) {
+  if (!navigator.bluetooth?.getDevices) return;
+  let devs: BluetoothDevice[];
+  try { devs = await navigator.bluetooth.getDevices(); } catch { return; }
+  const ids = remembered();
+  for (const { sensor, connect } of roles) {
+    const dev = devs.find((d) => d.id === ids[sensor.role]);
+    if (!dev) continue;
+    (async () => {
+      sensor.name = dev.name ?? 'device';
+      if (dev.watchAdvertisements) {
+        sensor.status = 'connecting'; sensor.onStatus?.('connecting');
+        await new Promise<void>((done) => {
+          const stop = new AbortController();
+          dev.addEventListener('advertisementreceived', () => { stop.abort(); done(); }, { once: true });
+          dev.watchAdvertisements({ signal: stop.signal }).catch(done);
+        });
+      }
+      if (sensor.status === 'connected') return; // the rider paired it by hand meanwhile
+      await connect(dev);
+    })().catch(() => { if (sensor.status !== 'connected') { sensor.status = 'idle'; sensor.onStatus?.('idle'); } });
+  }
 }
 
 export async function subscribe(
