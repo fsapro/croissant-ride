@@ -1,5 +1,5 @@
 import { live, settings, reading, dropStale, beats } from './state';
-import { workouts, totalDuration, TAGS, type Tag, type Workout } from './workouts';
+import { workouts, totalDuration, zoneOf, TAGS, type Tag, type Workout } from './workouts';
 import { createRide } from './engine';
 import { route } from './world/route';
 import { ROUTE, routeById, skinById, skinsFor, type RouteData } from './world/packs';
@@ -143,47 +143,196 @@ ftpIn.onchange = wIn.onchange = () => {
 wkg();
 
 // --- Intervals.icu: API key, FTP, planned workouts -------------------------------------------
-const icuBtn = $('s-icu'), icuBox = $('icu');
-const icuLabel = () => { icuBtn.textContent = icu.getKey() ? 'Intervals.icu ✓' : 'Connect Intervals.icu'; };
-icuBtn.onclick = () => {
-  const k = prompt('Intervals.icu API key (intervals.icu → Settings → Developer Settings). Leave empty to disconnect.', icu.getKey());
-  if (k === null) return;
-  icu.setKey(k.trim());
-  icuLabel();
-  syncIcu();
+const icuBox = $('icu');
+// one button for the key: "Connect Intervals.icu", or "Intervals.icu" with a small green dot once connected; it sits in #icu, left of the view selector
+const icuBtn = Object.assign(document.createElement('button'), { id: 's-icu', type: 'button' });
+const icuLabel = () => {
+  if (icu.getKey()) icuBtn.replaceChildren(Object.assign(document.createElement('i'), { className: 'dot' }), 'Intervals.icu');
+  else icuBtn.textContent = 'Connect Intervals.icu';
+  icuBtn.title = icu.getKey() ? 'Change or remove the Intervals.icu key' : '';
 };
+const icuMsg = (text = '') => icuBox.replaceChildren(icuBtn, ...(text ? [Object.assign(document.createElement('p'), { textContent: text })] : []));
+// the key is typed in a masked field (a prompt() would show it); empty + Save keeps the current key
+icuBtn.onclick = () => {
+  const dlg = el('dialog', 'key-dlg'), form = el('form'), connected = !!icu.getKey();
+  const input = Object.assign(el('input'), { type: 'password', autocomplete: 'off', placeholder: connected ? 'New key (leave empty to keep the current one)' : 'Paste your API key' });
+  const row = el('div', 'key-row'), save = Object.assign(el('button', 'primary', 'Save'), { type: 'submit' });
+  const cancel = Object.assign(el('button', '', 'Cancel'), { type: 'button' });
+  cancel.onclick = () => dlg.close();
+  row.append(save, cancel);
+  if (connected) {
+    const off = Object.assign(el('button', 'danger', 'Disconnect'), { type: 'button' });
+    off.onclick = () => { icu.setKey(''); dlg.close(); icuLabel(); syncIcu(); };
+    row.append(off);
+  }
+  form.append(el('p', '', 'Intervals.icu API key (intervals.icu → Settings → Developer Settings). It stays in this browser and is only sent to intervals.icu.'), input, row);
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const k = input.value.trim();
+    dlg.close();
+    if (!k) return;
+    icu.setKey(k);
+    icuLabel();
+    syncIcu();
+  };
+  dlg.append(form);
+  dlg.onclose = () => dlg.remove();
+  document.body.append(dlg);
+  dlg.showModal();
+  input.focus();
+};
+// The Intervals.icu block: a Plan view (frieze + past / selected / upcoming) and the List view (four groups of cards).
+type PlanState = 'done' | 'missed' | 'today' | 'todo';
+type PlanItem = icu.PlannedWorkout & { state: PlanState };
+let icuCal: icu.Calendar | null = null;
+let icuSel: number | undefined; // the session shown in the middle of the Plan view
+let icuView: 'plan' | 'list' = (() => { try { return localStorage.getItem('icu-view') === 'list' ? 'list' : 'plan'; } catch { return 'plan'; } })();
+const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
+const dayNum = (date: string) => { const [y, m, d] = date.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
+const dayName = (date: string, long = false) => new Date(dayNum(date) * 864e5).toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', ...(long ? { month: 'short' } : {}) });
+const ZONE_NAMES = ['Recovery', 'Endurance', 'Tempo', 'Threshold', 'VO₂max', 'Anaerobic'];
+const STATE_WORD: Record<PlanState, string> = { done: 'Done', missed: 'Missed', today: 'Today', todo: 'Planned' };
+
 async function syncIcu() {
-  icuBox.hidden = !icu.getKey();
-  if (icuBox.hidden) return;
-  icuBox.textContent = 'Loading your Intervals.icu calendar…';
+  if (!icu.getKey()) return icuMsg();
+  icuMsg('Loading your Intervals.icu calendar…');
   try {
     const [p, cal] = await Promise.all([icu.profile(), icu.calendar()]);
     if (p.ftp) { settings.ftp = Math.round(p.ftp); ftpIn.value = String(settings.ftp); }
     if (p.weight) { settings.weight = p.weight; showWeight(); }
     if (p.ftp || p.weight) { settings.save(); wkg(); }
-    const groups: [string, icu.PlannedWorkout[], boolean?][] = [['Today', cal.today, true], ['To catch up', cal.late], ['Upcoming', cal.upcoming], ['Done', cal.done]];
-    icuBox.replaceChildren();
-    for (const [title, ws, hot] of groups) {
-      if (!ws.length) continue;
-      const row = Object.assign(document.createElement('div'), { className: 'list' });
-      row.append(...ws.map((x) => {
-        const b = card(x.name, x.done ? `${x.date} · ride it again` : x.date, () => startPlanned(x), x.secs ? hud.fmt(x.secs) : '');
-        b.classList.add('free');
-        if (hot) b.classList.add('hot');
-        // the same zone-coloured step profile as the built-in sessions, once the .zwo is in
-        plannedWorkout(x).then((w) => {
-          const cv = document.createElement('canvas');
-          cv.width = 500; cv.height = 120;
-          hud.drawProfile(cv, w);
-          b.classList.remove('free');
-          b.append(cv);
-        }, () => {});
-        return b;
-      }));
-      icuBox.append(Object.assign(document.createElement('small'), { className: 'label', textContent: title }), row);
+    icuCal = cal;
+    renderIcu();
+  } catch (e) { icuMsg((e as Error).message); }
+}
+function renderIcu() {
+  const cal = icuCal!;
+  const items: PlanItem[] = [
+    ...cal.done.map((x): PlanItem => ({ ...x, state: 'done' })), ...cal.late.map((x): PlanItem => ({ ...x, state: 'missed' })),
+    ...cal.today.map((x): PlanItem => ({ ...x, state: 'today' })), ...cal.upcoming.map((x): PlanItem => ({ ...x, state: 'todo' })),
+  ].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+  if (!items.length) { icuMsg('No planned workouts in the next or last 14 days.'); return; }
+  // default: today's session still to do, else the next one, else the latest one behind us
+  if (!items.some((x) => x.id === icuSel)) icuSel = (items.find((x) => x.state === 'today') ?? items.find((x) => x.state === 'todo') ?? items[items.length - 1]).id;
+  const head = el('div', 'icu-head'), tabs = el('div', 'tabs');
+  tabs.setAttribute('role', 'tablist');
+  for (const [v, label] of [['plan', 'Plan'], ['list', 'List']] as const) {
+    const b = Object.assign(el('button', '', label), { type: 'button' });
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', String(v === icuView));
+    b.onclick = () => { icuView = v; try { localStorage.setItem('icu-view', v); } catch {} renderIcu(); };
+    tabs.append(b);
+  }
+  head.append(icuBtn, tabs);
+  if (icuView === 'plan') head.append(document.querySelector('.legend')!.cloneNode(true));
+  icuBox.replaceChildren(head, ...(icuView === 'plan' ? [planView(items)] : listView(cal)));
+}
+function listView(cal: icu.Calendar): Node[] {
+  const groups: [string, icu.PlannedWorkout[], boolean?][] = [['Today', cal.today, true], ['To catch up', cal.late], ['Upcoming', cal.upcoming], ['Done', cal.done]];
+  const out: Node[] = [];
+  for (const [title, ws, hot] of groups) {
+    if (!ws.length) continue;
+    const row = Object.assign(document.createElement('div'), { className: 'list' });
+    row.append(...ws.map((x) => {
+      const b = card(x.name, x.done ? `${x.date} · ride it again` : x.date, () => startPlanned(x), x.secs ? hud.fmt(x.secs) : '');
+      b.classList.add('free');
+      if (hot) b.classList.add('hot');
+      // the same zone-coloured step profile as the built-in sessions, once the .zwo is in
+      plannedWorkout(x).then((w) => {
+        const cv = document.createElement('canvas');
+        cv.width = 500; cv.height = 120;
+        hud.drawProfile(cv, w);
+        b.classList.remove('free');
+        b.append(cv);
+      }, () => {});
+      return b;
+    }));
+    out.push(Object.assign(document.createElement('small'), { className: 'label', textContent: title }), row);
+  }
+  return out;
+}
+function planView(items: PlanItem[]): HTMLElement {
+  const sel = items.find((x) => x.id === icuSel)!;
+  const pick = (x: PlanItem) => { icuSel = x.id; renderIcu(); };
+  const nowN = dayNum(new Date().toLocaleDateString('en-CA')); // today, local, as a day number
+  const plan = el('div', 'plan');
+
+  // frieze: one dot per session on a day scale (14 days either side), Today in the middle
+  const frise = el('div', 'frise');
+  frise.append(el('div', 'axis-past'), el('div', 'axis-fut'));
+  const at = (days: number) => `${8 + ((days + 14) / 28) * 84}%`;
+  for (let d = -14; d <= 14; d++) { const t = el('i'); t.style.left = at(d); frise.append(t); }
+  const now = el('div', 'now'); now.style.left = at(0);
+  now.append(el('span', 'tpill', 'Today'));
+  frise.append(now);
+  for (const x of items) {
+    const b = Object.assign(el('button', `pt ${x.state}${x === sel ? ' sel' : ''}`), { type: 'button', title: x.name });
+    b.style.left = at(dayNum(x.date) - nowN);
+    b.setAttribute('aria-label', `${x.name}, ${dayName(x.date, true)}, ${STATE_WORD[x.state]}`);
+    b.append(el('span', 'dot'), el('span', 'pd', dayName(x.date)));
+    if (x === sel) b.append(el('span', 'pn', x.name));
+    b.onclick = () => pick(x);
+    frise.append(b);
+  }
+
+  // side lists: past newest first, upcoming nearest first, everything but the selected one
+  const side = (title: string, xs: PlanItem[]) => {
+    const col = el('div', `col ${title === 'Past' ? 'past' : 'next'}`);
+    col.append(el('span', 'label', title));
+    for (const x of xs.filter((o) => o !== sel)) {
+      const b = Object.assign(el('button', `wo mini ${x.state}`), { type: 'button' });
+      const top = el('span', 'mt'), mm = el('span', 'mm');
+      top.append(el('strong', '', x.name));
+      mm.append(el('time', '', dayName(x.date, true)), el('em', '', x.secs ? hud.fmt(x.secs) : ''), el('b', 'st', STATE_WORD[x.state]));
+      b.append(top, mm);
+      const cv = el('canvas');
+      cv.width = 300; cv.height = 52;
+      b.append(cv);
+      plannedWorkout(x).then((w) => hud.drawProfile(cv, w), () => {});
+      b.onclick = () => pick(x);
+      col.append(b);
     }
-    if (!icuBox.children.length) icuBox.textContent = 'No planned workouts in the next or last 14 days.';
-  } catch (e) { icuBox.textContent = (e as Error).message; }
+    return col;
+  };
+  const past = items.filter((x) => x.state === 'done' || x.state === 'missed').reverse();
+  const next = items.filter((x) => x.state === 'today' || x.state === 'todo');
+
+  // the selected session
+  const focus = el('section', 'plan-focus');
+  focus.setAttribute('aria-label', 'Selected session');
+  const eyebrow = el('div', 'f-eyebrow');
+  eyebrow.append(el('span', 'label', `${sel.state === 'todo' ? 'Upcoming' : STATE_WORD[sel.state]} · ${dayName(sel.date, true)}`), el('span', 'label', 'Planned on Intervals.icu'));
+  const ftop = el('div', 'f-top');
+  ftop.append(el('h2', '', sel.name), el('time', '', sel.secs ? hud.fmt(sel.secs) : ''));
+  const cv = el('canvas', 'f-graph');
+  cv.width = 1200; cv.height = 240;
+  const zones = el('div', 'zones6', 'Loading the session…');
+  plannedWorkout(sel).then((w) => {
+    hud.drawProfile(cv, w);
+    const secs = [0, 0, 0, 0, 0, 0];
+    for (const st of w.steps) secs[zoneOf((st.from + (st.to ?? st.from)) / 2) - 1] += st.dur;
+    const max = Math.max(...secs, 1);
+    zones.replaceChildren(...secs.map((s, i) => {
+      const r = el('div', `zr${s ? '' : ' off'}`), bar = el('span', 'zbar'), fill = el('i');
+      r.style.setProperty('--c', `var(--zone-${i + 1})`);
+      fill.style.width = `${(s / max) * 100}%`;
+      bar.append(fill);
+      r.append(el('span', '', `Z${i + 1}`), el('em', '', ZONE_NAMES[i]), bar, el('b', '', `${Math.round(s / 60)} min`));
+      return r;
+    }));
+  }, (e) => { planned.delete(sel.id); zones.textContent = (e as Error).message; });
+  const cta = Object.assign(el('button', `plan-cta ${{ today: 'primary big', done: 'quiet', todo: 'quiet', missed: 'catch' }[sel.state]}`, { today: 'Start session', done: 'Ride again', todo: 'Do ahead', missed: 'Catch up' }[sel.state]), { type: 'button' });
+  cta.onclick = () => startPlanned(sel);
+  focus.append(eyebrow, ftop, cv, zones);
+  if (sel.description?.trim()) {
+    const d = el('div', 'coach');
+    d.append(el('span', 'label', 'Description'), el('p', '', sel.description.trim()));
+    focus.append(d);
+  }
+  focus.append(cta);
+  plan.append(frise, side('Past', past), focus, side('Upcoming', next));
+  // grid order: frieze across the top, then past | selected | upcoming (the selected one comes first on narrow screens, see style.css)
+  return plan;
 }
 // a click loads the planned workout as a .zwo and rides it like an imported session; "Done" ones are redone, unpaired.
 // A planned workout named like the built-in ramp test rides that test, so it ends on failure and proposes the FTP.

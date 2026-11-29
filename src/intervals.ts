@@ -3,7 +3,7 @@
 const BASE = 'https://intervals.icu/api/v1/athlete/0'; // athlete 0 = the owner of the key
 const KEY = 'intervals-key';
 
-export interface PlannedWorkout { id: number; name: string; date: string; secs: number; done: boolean }
+export interface PlannedWorkout { id: number; name: string; date: string; secs: number; done: boolean; description?: string }
 export interface Calendar { today: PlannedWorkout[]; late: PlannedWorkout[]; upcoming: PlannedWorkout[]; done: PlannedWorkout[] }
 
 export const getKey = () => { try { return localStorage.getItem(KEY) ?? ''; } catch { return ''; } };
@@ -32,7 +32,7 @@ export async function calendar(): Promise<Calendar> {
   const paired = new Set<number>(acts.map((a: { paired_event_id?: number }) => a.paired_event_id).filter(Boolean));
   const cal: Calendar = { today: [], late: [], upcoming: [], done: [] };
   for (const e of events.filter((x: { category: string }) => x.category === 'WORKOUT')) {
-    const w: PlannedWorkout = { id: e.id, name: e.name, date: String(e.start_date_local).slice(0, 10), secs: e.moving_time ?? 0, done: paired.has(e.id) };
+    const w: PlannedWorkout = { id: e.id, name: e.name, date: String(e.start_date_local).slice(0, 10), secs: e.moving_time ?? 0, done: paired.has(e.id), description: e.description };
     (w.done ? cal.done : w.date === today ? cal.today : w.date < today ? cal.late : cal.upcoming).push(w);
   }
   cal.done.reverse(); // newest first

@@ -68,7 +68,7 @@ After you pair a trainer or sensor once, Croissant Ride reconnects to it when yo
 
 Optional. On the start screen, click **Connect Intervals.icu** and paste your API key (Intervals.icu → Settings → Developer Settings). The key stays in your browser's local storage and is sent only to intervals.icu. With a key:
 
-- Your calendar shows above the built-in sessions: **Today**, **To catch up** (planned in the last 14 days, not ridden), **Upcoming** (next 14 days) and **Done** (to ride again). Click one to ride it like an imported .zwo session.
+- Your calendar shows above the built-in sessions: **Today**, **To catch up** (planned in the last 14 days, not ridden), **Upcoming** (next 14 days) and **Done** (to ride again). Click one to ride it like an imported .zwo session. A **Plan** / **List** switch picks the view: Plan (the default) shows a frieze of the 28 days, past sessions on the left, the next ones on the right and the selected session in the middle (profile, time per zone, the coach's description, a start button); List is the four groups of cards.
 - FTP is read from Intervals.icu when the app opens, and a new FTP from a ramp test is saved there too.
 - When a ride ends, the .FIT is uploaded automatically (linked to the planned workout it came from) and the summary shows whether it was sent. The "Post to" buttons still work.
 
