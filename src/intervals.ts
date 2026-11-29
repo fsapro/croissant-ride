@@ -1,4 +1,4 @@
-// Intervals.icu sync: planned workouts in, FTP both ways, the finished .FIT out. The API key stays in localStorage
+// Intervals.icu sync: planned workouts in, FTP both ways, weight in, the finished .FIT out. The API key stays in localStorage
 // (like the other settings) and is sent only to intervals.icu. https://intervals.icu/api/v1/docs
 const BASE = 'https://intervals.icu/api/v1/athlete/0'; // athlete 0 = the owner of the key
 const KEY = 'intervals-key';
@@ -41,9 +41,10 @@ export async function calendar(): Promise<Calendar> {
 
 export const zwo = (id: number) => call(`/events/${id}/download.zwo`).then((r) => r.text());
 
-export async function ftp(): Promise<number | null> {
+// the rider's cycling FTP and weight (kg) as set in Intervals.icu; null when not set there
+export async function profile(): Promise<{ ftp: number | null; weight: number | null }> {
   const a = await call('').then((r) => r.json());
-  return a.sportSettings?.find((s: { types: string[] }) => s.types.includes('Ride'))?.ftp ?? null;
+  return { ftp: a.sportSettings?.find((s: { types: string[] }) => s.types.includes('Ride'))?.ftp ?? null, weight: a.icu_weight ?? a.weight ?? null };
 }
 export const setFtp = (watts: number) =>
   call('/sport-settings/Ride', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ftp: watts }) }).then(() => {});

@@ -157,8 +157,10 @@ async function syncIcu() {
   if (icuBox.hidden) return;
   icuBox.textContent = 'Loading your Intervals.icu calendar…';
   try {
-    const [w, cal] = await Promise.all([icu.ftp(), icu.calendar()]);
-    if (w) { settings.ftp = Math.round(w); settings.save(); ftpIn.value = String(settings.ftp); wkg(); }
+    const [p, cal] = await Promise.all([icu.profile(), icu.calendar()]);
+    if (p.ftp) { settings.ftp = Math.round(p.ftp); ftpIn.value = String(settings.ftp); }
+    if (p.weight) { settings.weight = p.weight; showWeight(); }
+    if (p.ftp || p.weight) { settings.save(); wkg(); }
     const groups: [string, icu.PlannedWorkout[], boolean?][] = [['Today', cal.today, true], ['To catch up', cal.late], ['Upcoming', cal.upcoming], ['Done', cal.done]];
     icuBox.replaceChildren();
     for (const [title, ws, hot] of groups) {
