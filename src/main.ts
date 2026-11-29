@@ -557,7 +557,7 @@ function finish() {
   if (!icuNote.hidden) {
     icuNote.textContent = 'Sending to Intervals.icu…';
     icu.upload(fit, $('sum-title').textContent!, pairedEvent).then(
-      () => { icuNote.textContent = 'Sent to Intervals.icu ✓'; },
+      () => { icuNote.textContent = 'Sent to Intervals.icu ✓'; downloaded = true; }, // safe to leave: the ride is posted
       (e) => { icuNote.textContent = `Not sent to Intervals.icu: ${e.message}`; });
   }
   const caption = [
