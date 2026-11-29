@@ -195,7 +195,11 @@ function renderIcu() {
     b.onclick = () => { icuView = v; try { localStorage.setItem('icu-view', v); } catch {} renderIcu(); };
     tabs.append(b);
   }
-  head.append(tabs);
+  // connected chip, right of the view selector: the green dot like the device chips; a click re-opens the key prompt
+  const chip = Object.assign(el('button', 'icu-chip'), { type: 'button', title: 'Change or remove the Intervals.icu key' });
+  chip.append(Object.assign(document.createElement('i'), { className: 'dot' }), 'Intervals.icu connected');
+  chip.onclick = () => icuBtn.click();
+  head.append(tabs, chip);
   if (icuView === 'plan') head.append(document.querySelector('.legend')!.cloneNode(true));
   icuBox.replaceChildren(head, ...(icuView === 'plan' ? [planView(items)] : listView(cal)));
 }

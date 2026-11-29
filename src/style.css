@@ -344,7 +344,11 @@ body.mini { height: 100vh; display: grid; grid-template-columns: auto minmax(0, 
 #icu { margin-top: var(--space-14); display: flex; flex-direction: column; gap: var(--space-5); color: var(--muted); font-size: var(--fs-body); }
 #icu[hidden], #sum-icu[hidden] { display: none; }
 .wo.hot { border-color: var(--accent); }
-.icu-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4) var(--space-8); flex-wrap: wrap; }
+.icu-head { display: flex; justify-content: flex-start; align-items: center; gap: var(--space-4) var(--space-8); flex-wrap: wrap; }
+
+.icu-chip { min-height: 0; padding: var(--space-3) var(--space-7); gap: var(--space-4); background: transparent; border: var(--border) solid var(--line); border-radius: var(--radius-pill); color: var(--ok); font-family: var(--font-mono); font-size: var(--fs-label); font-weight: var(--fw-regular); }
+.icu-chip:hover { background: var(--surface-tile); }
+.icu-head .legend { margin-left: auto; }
 
 /* Plan view: a frieze of the 28 days (a dot per session), then past | selected | upcoming. Dots: done = filled, missed = dashed, planned = hollow. */
 .plan { display: grid; grid-template-columns: 240px minmax(0, 1fr) 240px; grid-template-areas: 'frise frise frise' 'past focus next'; gap: var(--space-8) var(--space-16); align-items: start; }
@@ -359,7 +363,7 @@ body.mini { height: 100vh; display: grid; grid-template-columns: auto minmax(0, 
 .now::after { content: ''; position: absolute; left: -1px; top: 28px; bottom: 0; width: 2px; background: var(--accent); }
 .pt { position: absolute; top: 0; height: 100%; width: 44px; min-height: 0; padding: 0; transform: translateX(-50%); background: none; border: 0; border-radius: 0; display: block; }
 .pt:hover { background: none; }
-.dot { position: absolute; left: 50%; top: 45px; width: 14px; height: 14px; margin: 0 0 0 -7px; border-radius: 50%; background: var(--surface-input); display: flex; align-items: center; justify-content: center; font-size: 9px; line-height: 1; color: var(--surface-input); transition: all var(--motion-fade) / 2; }
+.pt .dot { position: absolute; left: 50%; top: 45px; width: 14px; height: 14px; margin: 0 0 0 -7px; border-radius: 50%; background: var(--surface-input); display: flex; align-items: center; justify-content: center; font-size: 9px; line-height: 1; color: var(--surface-input); transition: all var(--motion-fade) / 2; }
 .pt.done .dot { background: var(--soft); } .pt.done .dot::after { content: '✓'; }
 .pt.missed .dot { border: 2px dashed var(--muted); } .pt.todo .dot, .pt.today .dot { border: 2px solid var(--soft); }
 .pt:hover .dot { border-color: var(--text); }
@@ -391,7 +395,7 @@ body.mini { height: 100vh; display: grid; grid-template-columns: auto minmax(0, 
 .zbar { height: 14px; border-radius: var(--radius-xs); background: var(--surface-raised); overflow: hidden; } .zbar i { display: block; height: 100%; background: var(--c); border-radius: var(--radius-xs); }
 .coach { background: var(--surface-input); border: var(--border) solid var(--line); border-radius: var(--radius-md); padding: var(--space-7) var(--space-9) var(--space-8); margin-bottom: var(--space-12); }
 .coach p { margin: var(--space-3) 0 0; font-size: var(--fs-body); line-height: 1.6; color: var(--soft); white-space: pre-wrap; }
-.plan-cta.big { min-height: 72px; min-width: 300px; padding: 0 var(--space-16); font-size: var(--fs-card); font-weight: var(--fw-bold); border-radius: var(--radius-lg); }
+.plan-cta.big { min-width: 200px; }
 .plan-cta.quiet { color: var(--soft); font-weight: var(--fw-regular); }
 .plan-cta.catch { background: var(--surface-callout); border-color: var(--accent); color: var(--danger); }
 @media (max-width: 767px) {
