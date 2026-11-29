@@ -94,6 +94,7 @@
           <label>FTP <input id="s-ftp" type="number" min="100" max="500" /> W</label>
           <span class="field"><label for="s-weight">Weight</label><input id="s-weight" type="number" /><button id="s-units" class="unit-switch" type="button" data-unit="weight">kg</button></span>
           <span id="s-wkg" class="pill"></span>
+          <button id="s-icu" type="button"></button>
         </div>
       </header>
       <div class="sensors">
@@ -104,6 +105,7 @@
       </div>
       <p id="no-bt" hidden></p>
       <div id="recover" hidden></div>
+      <div id="icu" hidden></div>
       <div id="imported" class="list imported" hidden></div>
       <div class="list-head">
         <div id="wo-tabs" class="tabs" role="tablist"></div>
@@ -150,6 +152,7 @@
           <div id="post" class="post">
             <small class="label">Post to</small>
           </div>
+          <p id="sum-icu" hidden></p>
           <p id="sum-note">Downloads the .FIT and opens the site: drop the file in.</p>
           <p id="sum-tip" hidden>Enjoyed the ride? <a id="tip-link" href="%VITE_TIP_URL%" target="_blank" rel="noopener">Buy me a croissant</a><span id="tip-wallet"><span class="or"> or </span>tip in crypto: <span id="wallets"></span></span></p>
           <div class="actions">
